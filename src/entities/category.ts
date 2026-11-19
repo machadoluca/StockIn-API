@@ -1,39 +1,15 @@
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  RelationId
-} from 'typeorm';
-
-import Product from './product';
-import Company from './company';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('categories')
 class Category {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar' })
+  @Column({ type: 'varchar', name: 'product_category_name' })
   name: string;
 
-  @Column({ type: 'varchar', nullable: true })
-  trendType: string;
-
-  @Column({ type: 'float4', nullable: true })
-  trendPercentage: string;
-
-  @OneToMany(() => Product, product => product.category)
-  products: Product[];
-
-  @ManyToOne(() => Company)
-  @JoinColumn({ name: 'company_id' })
-  company: Company;
-
-  @RelationId((category: Category) => category.company)
-  companyId: string;
+  @Column({ type: 'varchar', name: 'product_category_name_english' })
+  translation: string;
 }
 
 export default Category;
