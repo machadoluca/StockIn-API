@@ -35,7 +35,7 @@ class ForecastService {
 
     const response = await this.httpClient.post('/forecast', {
       trainning_data: formatData,
-      initial: '45 days',
+      initial: '365 days',
       period: '7 days',
       horizon_str: '7 days'
     });

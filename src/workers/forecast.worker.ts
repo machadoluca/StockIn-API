@@ -63,23 +63,25 @@ class ForecastWorker {
   async runForecast(job: ForecastJob) {
     const forecastData = await this.dataSource.query(
       `
-        SELECT
-            date(s.created_at) AS ds,
-            SUM(s.quantity) AS y
-        FROM sales s
-        JOIN products p ON p.id = s.product_id
-        WHERE p.category_id = $1
-        AND s.status IN (
-          'Shipped',
-          'Shipping',
-          'Shipped - Picked Up',
-          'Shipped - Out for Delivery',
-          'Shipped - Delivered to Buyer',
-          'Pending - Waiting for Pick Up'
-        )
-        GROUP BY date(s.created_at)
-        ORDER BY ds;
-      `,
+      WITH vendas AS (
+        SELECT o.order_purchase_timestamp::date AS ds,
+               count(*)                         AS y
+        FROM order_items i
+        JOIN orders     o ON o.order_id   = i.order_id
+        JOIN products   p ON p.product_id = i.product_id
+        JOIN categories c ON c.product_category_name = p.product_category_name
+        WHERE c.id = $1
+          AND o.order_status NOT IN ('canceled', 'unavailable', 'created')
+          AND o.order_purchase_timestamp >= '2017-01-01'
+          AND o.order_purchase_timestamp <  '2018-08-23'
+        GROUP BY 1
+      )
+      SELECT d::date AS ds,
+             COALESCE(v.y, 0) AS y
+      FROM generate_series('2017-01-01'::timestamp, '2018-08-22'::timestamp, interval '1 day') AS d
+      LEFT JOIN vendas v ON v.ds = d::date
+      ORDER BY ds;
+    `,
       [job.categoryId]
     );
 
@@ -99,12 +101,12 @@ class ForecastWorker {
       const createdForecast = this.dataSource
         .getRepository(ForecastData)
         .create({
-          date: forecast.ds,
+          forecastDate: new Date(forecast.ds),
           predicted: forecast.yhat,
           predictedLower: forecast.yhat_lower,
           predictedUpper: forecast.yhat_upper,
-          categoryId: job.categoryId,
-          run: job.id
+          category: { id: job.categoryId },
+          run: job
         });
 
       savedForecasts.push(createdForecast);

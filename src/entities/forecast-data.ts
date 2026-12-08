@@ -3,7 +3,8 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
-  PrimaryGeneratedColumn
+  PrimaryGeneratedColumn,
+  RelationId
 } from 'typeorm';
 import ForecastJob from './forecast-job';
 import Category from './category';
@@ -13,8 +14,8 @@ class ForecastData {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'date' })
-  date: Date;
+  @Column({ type: 'date', name: 'forecast_date' })
+  forecastDate: Date;
 
   @Column({ type: 'float4' })
   predicted: number;
@@ -27,7 +28,7 @@ class ForecastData {
 
   @ManyToOne(() => Category)
   @JoinColumn({ name: 'category_id' })
-  categoryId: Category;
+  category: Category;
 
   @ManyToOne(() => ForecastJob, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'forecast_run_id' })
